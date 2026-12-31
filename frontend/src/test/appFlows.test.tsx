@@ -30,7 +30,7 @@ describe('Credit Card Frontend Core Flows', () => {
     );
     expect(screen.getByText(/apply, get scored, and manage/i)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /apply now/i })).toHaveAttribute('href', '/register');
-    expect(screen.getByRole('button', { name: /show card back/i })).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: /show card back/i }).length).toBeGreaterThanOrEqual(3);
   });
 
   it('validates registration form password confirmation and policy', async () => {
@@ -108,13 +108,16 @@ describe('Credit Card Frontend Core Flows', () => {
     expect(await screen.findByText('Login Screen')).toBeInTheDocument();
   });
 
-  it('flips CreditCardPreview on click and keyboard without exposing CVV or PIN', async () => {
+  it('flips CreditCardPreview on click and toggles Mask/Unmask without exposing CVV or PIN', async () => {
     render(
       <CreditCardPreview
+        cardId={501}
         cardType="GOLD"
         cardNumberMasked="9999 **** **** 8819"
         cardholderName="AARAV SHARMA"
         creditLimit={20000}
+        currency="USD"
+        issuedAt="2026-12-31T10:15:00Z"
         isPinChanged={false}
       />,
     );
@@ -123,12 +126,19 @@ describe('Credit Card Frontend Core Flows', () => {
     expect(cardButton).toHaveAttribute('aria-pressed', 'false');
     expect(screen.getByTestId('card-number-display')).toHaveTextContent('9999 **** **** 8819');
 
+    await userEvent.click(screen.getByRole('button', { name: /hide card number/i }));
+    expect(screen.getByTestId('card-number-display')).toHaveTextContent('•••• •••• •••• ••••');
+
+    await userEvent.click(screen.getByRole('button', { name: /show masked card number/i }));
+    expect(screen.getByTestId('card-number-display')).toHaveTextContent('9999 **** **** 8819');
+
     await userEvent.click(cardButton);
     expect(screen.getByRole('button', { name: /show card front/i })).toHaveAttribute(
       'aria-pressed',
       'true',
     );
-    expect(screen.getByText(/simulated gold demonstration card/i)).toBeInTheDocument();
+    expect(screen.getByTestId('card-back-details')).toHaveTextContent('GOLD #501');
+    expect(screen.getByTestId('card-back-details')).toHaveTextContent('$20,000 USD');
   });
 
   it('displays one-time default PIN only from immediate submission result', () => {

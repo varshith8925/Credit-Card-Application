@@ -15,6 +15,7 @@ import {
 } from '@/components/common';
 import { FormField, Input, PasswordInput, Select } from '@/components/forms';
 import { PublicLayout } from '@/components/layout';
+import { ThemeProvider } from '@/context/ThemeContext';
 import { normalizeApiError } from '@/utils/errorParser';
 import { formatUsd } from '@/utils/formatters';
 
@@ -100,15 +101,21 @@ describe('Phase 1 Design System & Primitives', () => {
     expect(onPageChange).toHaveBeenCalledWith(1);
   });
 
-  it('renders PublicLayout navigation links', () => {
+  it('renders PublicLayout navigation links and switches themes', async () => {
     render(
       <MemoryRouter>
-        <PublicLayout />
+        <ThemeProvider>
+          <PublicLayout />
+        </ThemeProvider>
       </MemoryRouter>,
     );
-    expect(screen.getAllByText('Aurelia Bank').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText('Team911').length).toBeGreaterThanOrEqual(1);
     expect(screen.getByRole('link', { name: 'Login' })).toHaveAttribute('href', '/login');
     expect(screen.getByRole('link', { name: /apply now/i })).toHaveAttribute('href', '/register');
+
+    const darkButtons = screen.getAllByRole('button', { name: /dark/i });
+    await userEvent.click(darkButtons[0]!);
+    expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
   });
 
   it('formats USD and normalizes errors', () => {

@@ -9,7 +9,7 @@ import {
   LogOut,
   Users,
 } from 'lucide-react';
-import { Badge, Button } from '@/components/common';
+import { Badge, Button, ThemeSwitcher } from '@/components/common';
 import { useAuth } from '@/hooks/useAuth';
 import { useToast } from '@/hooks/useToast';
 import { Sidebar, type NavItem } from './Sidebar';
@@ -41,7 +41,7 @@ export function AdminLayout() {
   return (
     <div className="min-h-screen bg-[#F7F8FA] text-[#0F172A]">
       <Sidebar
-        brandLabel="Aurelia Bank"
+        brandLabel="Team911"
         portalLabel="Admin Monitoring"
         items={adminNavItems}
         mobileOpen={mobileOpen}
@@ -54,6 +54,7 @@ export function AdminLayout() {
           onMenuOpen={() => setMobileOpen(true)}
           rightSlot={
             <div className="flex items-center gap-3">
+              <ThemeSwitcher />
               <Badge variant="info" className="hidden sm:inline-flex">
                 Read-Only Monitoring
               </Badge>

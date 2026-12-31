@@ -10,7 +10,7 @@ import {
   LogOut,
   UserCircle,
 } from 'lucide-react';
-import { Button } from '@/components/common';
+import { Button, ThemeSwitcher } from '@/components/common';
 import { useAuth } from '@/hooks/useAuth';
 import { useToast } from '@/hooks/useToast';
 import { Sidebar, type NavItem } from './Sidebar';
@@ -43,7 +43,7 @@ export function CustomerLayout() {
   return (
     <div className="min-h-screen bg-[#F7F8FA] text-[#0F172A]">
       <Sidebar
-        brandLabel="Aurelia Bank"
+        brandLabel="Team911"
         portalLabel="Customer Portal"
         items={customerNavItems}
         mobileOpen={mobileOpen}
@@ -56,6 +56,7 @@ export function CustomerLayout() {
           onMenuOpen={() => setMobileOpen(true)}
           rightSlot={
             <div className="flex items-center gap-3">
+              <ThemeSwitcher />
               {user && (
                 <div className="hidden sm:block text-right">
                   <p className="text-xs font-semibold text-[#0F172A] leading-none">

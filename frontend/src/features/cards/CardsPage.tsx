@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CreditCard, KeyRound } from 'lucide-react';
 import { cardApi } from '@/api/cardApi';
+import { CreditCardPreview } from '@/components/cards/CreditCardPreview';
 import {
   Badge,
   Button,
@@ -11,11 +12,13 @@ import {
   PageHeader,
   Pagination,
 } from '@/components/common';
+import { useAuth } from '@/hooks/useAuth';
 import type { CardResponse, PageResponse } from '@/types/api';
 import { normalizeApiError } from '@/utils/errorParser';
 import { formatDate, formatUsd } from '@/utils/formatters';
 
 export function CardsPage() {
+  const { user } = useAuth();
   const [pageData, setPageData] = useState<PageResponse<CardResponse> | null>(null);
   const [page, setPage] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -61,7 +64,7 @@ export function CardsPage() {
       <PageHeader
         eyebrow="Cards"
         title="My Credit Cards"
-        description="View your issued simulated credit cards, credit limits, and PIN configuration status."
+        description="Inspect your interactive 3D simulated cards, credit limits, and PIN configuration status."
       />
 
       {pageData.content.length === 0 ? (
@@ -76,46 +79,42 @@ export function CardsPage() {
           }
         />
       ) : (
-        <div className="space-y-5">
-          <div className="grid gap-4 md:grid-cols-2">
+        <div className="space-y-6">
+          <div className="grid gap-6 lg:grid-cols-2">
             {pageData.content.map((card) => (
               <div
                 key={card.cardId}
-                className="flex flex-col justify-between rounded-xl border border-[#E4E7EC] bg-white p-6 shadow-2xs"
+                className="flex flex-col justify-between rounded-xl border border-[#E4E7EC] bg-white p-6 shadow-xs space-y-5"
               >
-                <div className="space-y-4">
-                  <div className="flex items-start justify-between gap-3">
-                    <div>
-                      <span className="font-mono text-xs font-semibold text-[#1D4ED8]">
-                        {card.cardType}
-                      </span>
-                      <p className="mt-1 font-mono text-lg font-semibold text-[#0F172A]">
-                        {card.cardNumberMasked}
-                      </p>
-                    </div>
-                    <Badge variant={card.isPinChanged ? 'success' : 'warning'} dot>
-                      {card.isPinChanged ? 'PIN Configured' : 'PIN Setup Required'}
-                    </Badge>
-                  </div>
-
-                  <dl className="grid grid-cols-2 gap-4 border-t border-[#E4E7EC] pt-4 text-sm">
-                    <div>
-                      <dt className="text-xs text-[#64748B]">Credit Limit</dt>
-                      <dd className="mt-0.5 font-mono font-semibold text-[#0F172A] tabular-nums">
-                        {formatUsd(card.creditLimit)} {card.currency}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt className="text-xs text-[#64748B]">Issued Date</dt>
-                      <dd className="mt-0.5 text-[#0F172A]">{formatDate(card.issuedAt)}</dd>
-                    </div>
-                  </dl>
+                <div className="flex flex-col items-center">
+                  <CreditCardPreview
+                    cardId={card.cardId}
+                    cardType={card.cardType}
+                    cardNumberMasked={card.cardNumberMasked}
+                    cardholderName={user?.fullName || 'CARDHOLDER'}
+                    creditLimit={card.creditLimit}
+                    currency={card.currency}
+                    issuedAt={card.issuedAt}
+                    isPinChanged={card.isPinChanged}
+                  />
                 </div>
 
-                <div className="mt-5 flex flex-wrap gap-2.5 border-t border-[#E4E7EC] pt-4">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#E4E7EC] pt-4 text-sm">
+                  <div>
+                    <p className="text-xs text-[#64748B]">
+                      {card.cardType} · Limit {formatUsd(card.creditLimit)} {card.currency}
+                    </p>
+                    <p className="text-xs text-[#64748B]">Issued {formatDate(card.issuedAt)}</p>
+                  </div>
+                  <Badge variant={card.isPinChanged ? 'success' : 'warning'} dot>
+                    {card.isPinChanged ? 'PIN Configured' : 'PIN Setup Required'}
+                  </Badge>
+                </div>
+
+                <div className="flex flex-wrap gap-2.5">
                   <Link to={`/cards/${card.cardId}`}>
                     <Button variant="outline" size="sm">
-                      View Details
+                      Open Card Details
                     </Button>
                   </Link>
                   {!card.isPinChanged && (

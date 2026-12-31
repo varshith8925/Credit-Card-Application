@@ -76,20 +76,20 @@ export function AdminDashboardPage() {
       />
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-xl border border-[#E4E7EC] bg-white p-5 shadow-2xs">
+        <div className="rounded-xl border border-[#E4E7EC] border-t-4 border-t-[#6366F1] bg-white p-5 shadow-xs transition-transform duration-150 hover:-translate-y-0.5">
           <div className="flex items-center justify-between text-xs font-medium uppercase tracking-wider text-[#64748B]">
             <span>Total Customers</span>
-            <Users className="h-4 w-4 text-[#1D4ED8]" aria-hidden="true" />
+            <Users className="h-4 w-4 text-[#6366F1]" aria-hidden="true" />
           </div>
           <p className="mt-2 font-mono text-2xl font-semibold text-[#0F172A] tabular-nums">
             {stats.totalCustomers}
           </p>
         </div>
 
-        <div className="rounded-xl border border-[#E4E7EC] bg-white p-5 shadow-2xs">
+        <div className="rounded-xl border border-[#E4E7EC] border-t-4 border-t-[#0284C7] bg-white p-5 shadow-xs transition-transform duration-150 hover:-translate-y-0.5">
           <div className="flex items-center justify-between text-xs font-medium uppercase tracking-wider text-[#64748B]">
             <span>Total Applications</span>
-            <FileCheck2 className="h-4 w-4 text-[#1D4ED8]" aria-hidden="true" />
+            <FileCheck2 className="h-4 w-4 text-[#0284C7]" aria-hidden="true" />
           </div>
           <p className="mt-2 font-mono text-2xl font-semibold text-[#0F172A] tabular-nums">
             {stats.totalApplications}
@@ -99,10 +99,10 @@ export function AdminDashboardPage() {
           </p>
         </div>
 
-        <div className="rounded-xl border border-[#E4E7EC] bg-white p-5 shadow-2xs">
+        <div className="rounded-xl border border-[#E4E7EC] border-t-4 border-t-[#10B981] bg-white p-5 shadow-xs transition-transform duration-150 hover:-translate-y-0.5">
           <div className="flex items-center justify-between text-xs font-medium uppercase tracking-wider text-[#64748B]">
             <span>Total Cards Issued</span>
-            <CreditCard className="h-4 w-4 text-[#047857]" aria-hidden="true" />
+            <CreditCard className="h-4 w-4 text-[#10B981]" aria-hidden="true" />
           </div>
           <p className="mt-2 font-mono text-2xl font-semibold text-[#0F172A] tabular-nums">
             {stats.totalCardsIssued}
@@ -112,7 +112,7 @@ export function AdminDashboardPage() {
           </p>
         </div>
 
-        <div className="rounded-xl border border-[#E4E7EC] bg-white p-5 shadow-2xs">
+        <div className="rounded-xl border border-[#E4E7EC] border-t-4 border-t-[#F59E0B] bg-white p-5 shadow-xs transition-transform duration-150 hover:-translate-y-0.5">
           <p className="text-xs font-medium uppercase tracking-wider text-[#64748B]">
             Approval Rate
           </p>
@@ -120,7 +120,7 @@ export function AdminDashboardPage() {
             {approvalRate}%
           </p>
           <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-[#F0F2F5]">
-            <div className="h-full bg-[#047857]" style={{ width: `${approvalRate}%` }} />
+            <div className="h-full bg-[#10B981]" style={{ width: `${approvalRate}%` }} />
           </div>
         </div>
       </div>

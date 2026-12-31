@@ -109,7 +109,7 @@ export function CustomerDashboardPage() {
 
       {/* Key Summary Strip */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-xl border border-[#E4E7EC] bg-white p-5 shadow-2xs">
+        <div className="rounded-xl border border-[#E4E7EC] border-t-4 border-t-[#6366F1] bg-white p-5 shadow-xs transition-transform duration-150 hover:-translate-y-0.5">
           <p className="text-xs font-medium uppercase tracking-wider text-[#64748B]">
             Profile Status
           </p>
@@ -126,7 +126,7 @@ export function CustomerDashboardPage() {
           </div>
         </div>
 
-        <div className="rounded-xl border border-[#E4E7EC] bg-white p-5 shadow-2xs">
+        <div className="rounded-xl border border-[#E4E7EC] border-t-4 border-t-[#0284C7] bg-white p-5 shadow-xs transition-transform duration-150 hover:-translate-y-0.5">
           <p className="text-xs font-medium uppercase tracking-wider text-[#64748B]">
             Latest Application
           </p>
@@ -152,7 +152,7 @@ export function CustomerDashboardPage() {
           </div>
         </div>
 
-        <div className="rounded-xl border border-[#E4E7EC] bg-white p-5 shadow-2xs">
+        <div className="rounded-xl border border-[#E4E7EC] border-t-4 border-t-[#10B981] bg-white p-5 shadow-xs transition-transform duration-150 hover:-translate-y-0.5">
           <p className="text-xs font-medium uppercase tracking-wider text-[#64748B]">
             Credit Score
           </p>
@@ -161,7 +161,7 @@ export function CustomerDashboardPage() {
           </p>
         </div>
 
-        <div className="rounded-xl border border-[#E4E7EC] bg-white p-5 shadow-2xs">
+        <div className="rounded-xl border border-[#E4E7EC] border-t-4 border-t-[#F59E0B] bg-white p-5 shadow-xs transition-transform duration-150 hover:-translate-y-0.5">
           <p className="text-xs font-medium uppercase tracking-wider text-[#64748B]">
             Issued Cards
           </p>
@@ -189,12 +189,15 @@ export function CustomerDashboardPage() {
             <div className="rounded-xl border border-[#E4E7EC] bg-white p-6 shadow-2xs">
               <div className="flex flex-col items-center gap-6 md:flex-row md:items-start">
                 <CreditCardPreview
+                  cardId={primaryCard.cardId}
                   cardType={primaryCard.cardType}
                   cardNumberMasked={primaryCard.cardNumberMasked}
                   cardholderName={data.customer.fullName}
                   creditLimit={primaryCard.creditLimit}
+                  currency={primaryCard.currency}
+                  issuedAt={primaryCard.issuedAt}
                   isPinChanged={primaryCard.isPinChanged}
-                  className="max-w-[320px]"
+                  className="max-w-[340px]"
                 />
                 <div className="flex-1 space-y-3 w-full">
                   <div>

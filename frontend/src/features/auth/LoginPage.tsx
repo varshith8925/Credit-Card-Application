@@ -73,7 +73,7 @@ export function LoginPage() {
           Secure Sign In
         </div>
         <h1 className="mt-2 font-display text-2xl font-semibold text-[#0F172A]">
-          Sign in to Aurelia Bank
+          Sign in to Team911
         </h1>
         <p className="mt-1 text-sm text-[#64748B]">
           Access your customer portal or administrator monitoring console.
@@ -122,7 +122,7 @@ export function LoginPage() {
         </form>
 
         <p className="mt-6 text-center text-sm text-[#64748B]">
-          New to Aurelia Bank?{' '}
+          New to Team911?{' '}
           <Link to="/register" className="font-medium text-[#1D4ED8] hover:underline">
             Create an account
           </Link>

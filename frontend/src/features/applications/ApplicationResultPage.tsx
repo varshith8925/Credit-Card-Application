@@ -86,11 +86,14 @@ export function ApplicationResultPage() {
         <div className="grid gap-8 lg:grid-cols-12">
           <div className="lg:col-span-5 flex flex-col items-center rounded-xl border border-[#E4E7EC] bg-white p-6 shadow-2xs">
             <CreditCardPreview
+              cardId={result.card.cardId}
               cardType={result.card.cardType}
               cardNumberMasked={result.card.cardNumberMasked || '9999 **** **** ****'}
               fullCardNumber={cardWithOneTimePin?.cardNumber}
               cardholderName={user?.fullName || 'CARDHOLDER'}
               creditLimit={result.card.creditLimit}
+              currency={result.card.currency}
+              issuedAt={result.card.issuedAt}
               isPinChanged={result.card.isPinChanged}
               isNewlyIssued={Boolean(cardWithOneTimePin)}
             />

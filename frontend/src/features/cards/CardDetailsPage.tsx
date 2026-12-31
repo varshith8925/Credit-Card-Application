@@ -75,14 +75,21 @@ export function CardDetailsPage() {
       />
 
       <div className="grid gap-8 lg:grid-cols-12">
-        <div className="lg:col-span-5 flex flex-col items-center rounded-xl border border-[#E4E7EC] bg-white p-6 shadow-2xs">
+        <div className="lg:col-span-5 flex flex-col items-center rounded-xl border border-[#E4E7EC] bg-white p-6 shadow-xs space-y-3">
           <CreditCardPreview
+            cardId={card.cardId}
             cardType={card.cardType}
             cardNumberMasked={card.cardNumberMasked}
             cardholderName={user?.fullName || 'CARDHOLDER'}
             creditLimit={card.creditLimit}
+            currency={card.currency}
+            issuedAt={card.issuedAt}
             isPinChanged={card.isPinChanged}
           />
+          <p className="text-center text-[11px] text-[#64748B]">
+            Click <strong>View Card Details</strong> or the card to flip and inspect details inside
+            the card. Full card numbers are only shown once upon initial approval.
+          </p>
         </div>
 
         <div className="lg:col-span-7 space-y-5">

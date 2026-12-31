@@ -10,4 +10,5 @@ export { Pagination, type PaginationProps } from './Pagination';
 export { SectionHeader, type SectionHeaderProps } from './SectionHeader';
 export { Skeleton, type SkeletonProps } from './Skeleton';
 export { Table, type TableColumn, type TableProps } from './Table';
+export { ThemeSwitcher } from './ThemeSwitcher';
 export { ToastContainer } from './ToastContainer';
