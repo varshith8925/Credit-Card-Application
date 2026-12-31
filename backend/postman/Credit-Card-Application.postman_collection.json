@@ -1,0 +1,482 @@
+{
+  "info": {
+    "_postman_id": "bd1fda48-3904-4f4b-a21c-a4c13b279441",
+    "name": "Credit-Card-Application",
+    "description": "API tests generated from the Spring Boot controller, DTO, security, service, and exception-handler contracts. The happy path submits an approved application with a simulated card; a second application exercises MORE_DOCS_REQUIRED. Admin tests require configured bootstrap credentials.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080" },
+    { "key": "customerEmail", "value": "" },
+    { "key": "customerPassword", "value": "PostmanPass@123" },
+    { "key": "secondaryEmail", "value": "" },
+    { "key": "secondaryPassword", "value": "PostmanPass@456" },
+    { "key": "adminEmail", "value": "" },
+    { "key": "adminPassword", "value": "" },
+    { "key": "accessToken", "value": "" },
+    { "key": "refreshToken", "value": "" },
+    { "key": "previousRefreshToken", "value": "" },
+    { "key": "secondaryAccessToken", "value": "" },
+    { "key": "adminToken", "value": "" },
+    { "key": "customerId", "value": "" },
+    { "key": "applicationId", "value": "" },
+    { "key": "additionalDocsApplicationId", "value": "" },
+    { "key": "cardId", "value": "" },
+    { "key": "cardNumber", "value": "" },
+    { "key": "firstTimePin", "value": "" },
+    { "key": "newPin", "value": "" },
+    { "key": "secondaryDocNumber", "value": "" },
+    { "key": "docNumber", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Authentication",
+      "item": [
+        {
+          "name": "Register customer",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const now = Date.now();",
+                  "pm.environment.set('customerEmail', 'postman.customer.' + now + '@example.test');",
+                  "let encoded = now, prefix = '';",
+                  "for (let i = 0; i < 5; i++) { prefix = String.fromCharCode(65 + (encoded % 26)) + prefix; encoded = Math.floor(encoded / 26); }",
+                  "pm.environment.set('docNumber', prefix + String(now % 10000).padStart(4, '0') + 'X');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201 Created', function () { pm.response.to.have.status(201); });",
+                  "const body = pm.response.json();",
+                  "pm.test('User response has id, email, and CUSTOMER role', function () { pm.expect(body).to.have.property('id'); pm.expect(body.email).to.eql(pm.environment.get('customerEmail')); pm.expect(body.role).to.eql('CUSTOMER'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "auth": { "type": "noauth" },
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"fullName\":\"Postman Customer\",\"email\":\"{{customerEmail}}\",\"password\":\"{{customerPassword}}\",\"confirmPassword\":\"{{customerPassword}}\"}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": { "raw": "{{baseUrl}}/api/v1/auth/register" }
+          }
+        },
+        {
+          "name": "Duplicate registration rejected",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('HTTP 409 Conflict', function () { pm.response.to.have.status(409); });", "const body = pm.response.json();", "pm.test('Stable duplicate-email error response', function () { pm.expect(body).to.include({ status: 409, code: 'EMAIL_ALREADY_EXISTS' }); pm.expect(body.path).to.eql('/api/v1/auth/register'); });"] } }],
+          "request": {
+            "method": "POST",
+            "auth": { "type": "noauth" },
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"fullName\":\"Duplicate Customer\",\"email\":\"{{customerEmail}}\",\"password\":\"{{customerPassword}}\",\"confirmPassword\":\"{{customerPassword}}\"}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{baseUrl}}/api/v1/auth/register" }
+          }
+        },
+        {
+          "name": "Login customer",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('HTTP 200 OK', function () { pm.response.to.have.status(200); });", "const body = pm.response.json();", "pm.test('Auth response has token pair and user', function () { pm.expect(body.accessToken).to.be.a('string').and.not.empty; pm.expect(body.refreshToken).to.be.a('string').and.not.empty; pm.expect(body.tokenType).to.eql('Bearer'); pm.expect(body.user).to.have.property('id'); });", "pm.environment.set('accessToken', body.accessToken);", "pm.environment.set('refreshToken', body.refreshToken);"] } }],
+          "request": {
+            "method": "POST",
+            "auth": { "type": "noauth" },
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"email\":\"{{customerEmail}}\",\"password\":\"{{customerPassword}}\"}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{baseUrl}}/api/v1/auth/login" }
+          }
+        },
+        {
+          "name": "Invalid credentials rejected",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('HTTP 401 Unauthorized', function () { pm.response.to.have.status(401); });", "const body = pm.response.json();", "pm.test('Invalid credentials error structure', function () { pm.expect(body).to.include({ status: 401, code: 'INVALID_CREDENTIALS' }); pm.expect(body.message).to.be.a('string'); });"] } }],
+          "request": {
+            "method": "POST",
+            "auth": { "type": "noauth" },
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"email\":\"{{customerEmail}}\",\"password\":\"DefinitelyWrong@123\"}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{baseUrl}}/api/v1/auth/login" }
+          }
+        },
+        {
+          "name": "Refresh token (rotate)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('HTTP 200 OK', function () { pm.response.to.have.status(200); });", "const body = pm.response.json();", "pm.test('Rotated token response shape', function () { pm.expect(body.accessToken).to.be.a('string').and.not.empty; pm.expect(body.refreshToken).to.be.a('string').and.not.empty; pm.expect(body.tokenType).to.eql('Bearer'); });", "pm.environment.set('previousRefreshToken', pm.environment.get('refreshToken'));", "pm.environment.set('accessToken', body.accessToken);", "pm.environment.set('refreshToken', body.refreshToken);"] } }],
+          "request": {
+            "method": "POST",
+            "auth": { "type": "noauth" },
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"refreshToken\":\"{{refreshToken}}\"}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{baseUrl}}/api/v1/auth/refresh" }
+          }
+        },
+        {
+          "name": "Reused refresh token rejected",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('HTTP 401 Unauthorized', function () { pm.response.to.have.status(401); });", "const body = pm.response.json();", "pm.test('Refresh reuse has an error response', function () { pm.expect(body).to.have.property('status', 401); pm.expect(body).to.have.property('code'); pm.expect(body.path).to.eql('/api/v1/auth/refresh'); });"] } }],
+          "request": {
+            "method": "POST",
+            "auth": { "type": "noauth" },
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"refreshToken\":\"{{previousRefreshToken}}\"}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{baseUrl}}/api/v1/auth/refresh" }
+          }
+        },
+        {
+          "name": "Register second customer for ownership checks",
+          "event": [
+            { "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["const now = Date.now();", "pm.environment.set('secondaryEmail', 'postman.other.' + now + '@example.test');", "let encoded = now + 1, prefix = '';", "for (let i = 0; i < 5; i++) { prefix = String.fromCharCode(65 + (encoded % 26)) + prefix; encoded = Math.floor(encoded / 26); }", "pm.environment.set('secondaryDocNumber', prefix + String((now + 1) % 10000).padStart(4, '0') + 'X');"] } },
+            { "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('HTTP 201 Created', function () { pm.response.to.have.status(201); });", "const body = pm.response.json();", "pm.test('Second user is registered as CUSTOMER', function () { pm.expect(body.role).to.eql('CUSTOMER'); pm.expect(body.email).to.eql(pm.environment.get('secondaryEmail')); });"] } }
+          ],
+          "request": {
+            "method": "POST",
+            "auth": { "type": "noauth" },
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"fullName\":\"Other Postman Customer\",\"email\":\"{{secondaryEmail}}\",\"password\":\"{{secondaryPassword}}\",\"confirmPassword\":\"{{secondaryPassword}}\"}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{baseUrl}}/api/v1/auth/register" }
+          }
+        },
+        {
+          "name": "Login second customer",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('HTTP 200 OK', function () { pm.response.to.have.status(200); });", "const body = pm.response.json();", "pm.test('Second customer token response', function () { pm.expect(body.accessToken).to.be.a('string').and.not.empty; pm.expect(body.user.role).to.eql('CUSTOMER'); });", "pm.environment.set('secondaryAccessToken', body.accessToken);"] } }],
+          "request": {
+            "method": "POST",
+            "auth": { "type": "noauth" },
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"email\":\"{{secondaryEmail}}\",\"password\":\"{{secondaryPassword}}\"}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{baseUrl}}/api/v1/auth/login" }
+          }
+        },
+        {
+          "name": "Get current user",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('HTTP 200 OK', function () { pm.response.to.have.status(200); });", "const body = pm.response.json();", "pm.test('Current-user response contains identity and role', function () { pm.expect(body).to.have.property('id'); pm.expect(body.email).to.eql(pm.environment.get('customerEmail')); pm.expect(body.role).to.eql('CUSTOMER'); });"] } }],
+          "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/api/v1/auth/me" } }
+        },
+        {
+          "name": "Missing JWT rejected",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('HTTP 401 Unauthorized', function () { pm.response.to.have.status(401); });", "const body = pm.response.json();", "pm.test('Security error response has stable contract', function () { pm.expect(body).to.include({ status: 401, code: 'UNAUTHORIZED' }); pm.expect(body.path).to.eql('/api/v1/auth/me'); });"] } }],
+          "request": { "method": "GET", "auth": { "type": "noauth" }, "url": { "raw": "{{baseUrl}}/api/v1/auth/me" } }
+        },
+        {
+          "name": "Invalid or expired JWT rejected",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('HTTP 401 Unauthorized', function () { pm.response.to.have.status(401); });", "const body = pm.response.json();", "pm.test('Invalid token gives authentication error', function () { pm.expect(body).to.include({ status: 401, code: 'UNAUTHORIZED' }); });"] } }],
+          "request": { "method": "GET", "auth": { "type": "noauth" }, "header": [{ "key": "Authorization", "value": "Bearer invalid.expired.token" }], "url": { "raw": "{{baseUrl}}/api/v1/auth/me" } }
+        },
+        {
+          "name": "Logout (revoke rotated refresh token)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('HTTP 204 No Content', function () { pm.response.to.have.status(204); });"] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"refreshToken\":\"{{refreshToken}}\"}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{baseUrl}}/api/v1/auth/logout" }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Customer Profile",
+      "item": [
+        {
+          "name": "Create profile",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('HTTP 201 Created', function () { pm.response.to.have.status(201); });", "const body = pm.response.json();", "pm.test('Profile response contains required contract fields', function () { pm.expect(body.customerId).to.be.a('number'); pm.expect(body.profileCompleted).to.eql(true); pm.expect(body.docNumberMasked).to.eql('ABCDE****F'); pm.expect(body.email).to.eql(pm.environment.get('customerEmail')); });", "pm.environment.set('customerId', String(body.customerId));"] } }],
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"phone\":\"9876543210\",\"employerName\":\"Example Corp\",\"employmentType\":\"SALARIED\",\"annualSalary\":240000,\"salaryCurrency\":\"USD\",\"existingCardCount\":1,\"docType\":\"PAN\",\"docNumber\":\"{{docNumber}}\"}", "options": { "raw": { "language": "json" } } }, "url": { "raw": "{{baseUrl}}/api/v1/customers/profile" } }
+        },
+        {
+          "name": "Create profile again (conflict)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('HTTP 409 Conflict', function () { pm.response.to.have.status(409); });", "const body = pm.response.json();", "pm.test('Existing profile conflict code', function () { pm.expect(body).to.include({ status: 409, code: 'CUSTOMER_PROFILE_ALREADY_EXISTS' }); });"] } }],
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"phone\":\"9876543210\",\"employerName\":\"Example Corp\",\"employmentType\":\"SALARIED\",\"annualSalary\":240000,\"salaryCurrency\":\"USD\",\"existingCardCount\":1,\"docType\":\"PAN\",\"docNumber\":\"{{docNumber}}\"}", "options": { "raw": { "language": "json" } } }, "url": { "raw": "{{baseUrl}}/api/v1/customers/profile" } }
+        },
+        {
+          "name": "Get own profile",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('HTTP 200 OK', function () { pm.response.to.have.status(200); });", "const body = pm.response.json();", "pm.test('Profile fields are present and document remains masked', function () { pm.expect(body.customerId).to.eql(Number(pm.environment.get('customerId'))); pm.expect(body).to.have.property('employerName'); pm.expect(body).to.have.property('annualSalary'); pm.expect(body.docNumberMasked).to.match(/^ABCDE\\*+F$/); });"] } }],
+          "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/api/v1/customers/me" } }
+        },
+        {
+          "name": "Update own profile",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('HTTP 200 OK', function () { pm.response.to.have.status(200); });", "const body = pm.response.json();", "pm.test('Updated profile remains complete', function () { pm.expect(body.customerId).to.eql(Number(pm.environment.get('customerId'))); pm.expect(body.profileCompleted).to.eql(true); pm.expect(body.salaryCurrency).to.eql('USD'); });"] } }],
+          "request": { "method": "PUT", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"phone\":\"9876543210\",\"employerName\":\"Example Corp Updated\",\"employmentType\":\"SALARIED\",\"annualSalary\":240000,\"salaryCurrency\":\"USD\",\"existingCardCount\":1,\"docType\":\"PAN\",\"docNumber\":\"{{docNumber}}\"}", "options": { "raw": { "language": "json" } } }, "url": { "raw": "{{baseUrl}}/api/v1/customers/me" } }
+        },
+        {
+          "name": "Invalid profile body rejected",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('HTTP 400 Bad Request', function () { pm.response.to.have.status(400); });", "const body = pm.response.json();", "pm.test('Validation error includes field errors', function () { pm.expect(body).to.include({ status: 400, code: 'VALIDATION_FAILED' }); pm.expect(body.fieldErrors).to.be.an('object'); pm.expect(body.fieldErrors).to.have.property('phone'); });"] } }],
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"phone\":\"bad\",\"employerName\":\"\",\"employmentType\":\"SALARIED\",\"annualSalary\":0,\"salaryCurrency\":\"EUR\",\"existingCardCount\":-1,\"docType\":\"PAN\",\"docNumber\":\"bad\"}", "options": { "raw": { "language": "json" } } }, "url": { "raw": "{{baseUrl}}/api/v1/customers/profile" } }
+        },
+        {
+          "name": "Create second customer profile for additional-documents decision",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('HTTP 201 Created', function () { pm.response.to.have.status(201); });", "const body = pm.response.json();", "pm.test('Second profile is complete and uses a masked document', function () { pm.expect(body.customerId).to.be.a('number'); pm.expect(body.profileCompleted).to.eql(true); pm.expect(body.docNumberMasked).to.be.a('string'); pm.expect(body.email).to.eql(pm.environment.get('secondaryEmail')); });"] } }],
+          "request": { "method": "POST", "auth": { "type": "noauth" }, "header": [{ "key": "Authorization", "value": "Bearer {{secondaryAccessToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"phone\":\"9876543211\",\"employerName\":\"Example Corp\",\"employmentType\":\"SALARIED\",\"annualSalary\":40000,\"salaryCurrency\":\"USD\",\"existingCardCount\":0,\"docType\":\"PAN\",\"docNumber\":\"{{secondaryDocNumber}}\"}", "options": { "raw": { "language": "json" } } }, "url": { "raw": "{{baseUrl}}/api/v1/customers/profile" } }
+        }
+      ]
+    },
+    {
+      "name": "Applications",
+      "item": [
+        {
+          "name": "Submit approved application and issue simulated card",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('HTTP 201 Created', function () { pm.response.to.have.status(201); });", "const body = pm.response.json();", "pm.test('Approved application response has card issuance contract', function () { pm.expect(body.applicationId).to.be.a('number'); pm.expect(body.status).to.eql('APPROVED'); pm.expect(body.card.cardId).to.be.a('number'); pm.expect(body.card.cardNumber).to.match(/^\\d{16}$/); pm.expect(body.card.defaultPin).to.match(/^\\d{4}$/); });", "function luhn(value) { let sum = 0, doubleDigit = false; for (let i = value.length - 1; i >= 0; i--) { let digit = Number(value[i]); if (doubleDigit) { digit *= 2; if (digit > 9) digit -= 9; } sum += digit; doubleDigit = !doubleDigit; } return sum % 10 === 0; }", "pm.test('Returned simulated card number passes Luhn checksum and test prefix', function () { pm.expect(luhn(body.card.cardNumber)).to.eql(true); pm.expect(body.card.cardNumber.startsWith('999999')).to.eql(true); });", "pm.environment.set('applicationId', String(body.applicationId));", "pm.environment.set('cardId', String(body.card.cardId));", "pm.environment.set('cardNumber', body.card.cardNumber);",           "pm.environment.set('firstTimePin', body.card.defaultPin);",
+          "pm.environment.set('newPin', body.card.defaultPin === '7391' ? '7392' : '7391');"] } }],
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"employerName\":\"Example Corp\",\"employmentType\":\"SALARIED\",\"annualSalary\":240000,\"salaryCurrency\":\"USD\",\"existingCardCount\":1,\"docType\":\"PAN\",\"docNumber\":\"{{docNumber}}\"}", "options": { "raw": { "language": "json" } } }, "url": { "raw": "{{baseUrl}}/api/v1/applications" } }
+        },
+        {
+          "name": "Submit additional-documents decision scenario",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('HTTP 201 Created', function () { pm.response.to.have.status(201); });", "const body = pm.response.json();", "pm.test('Low-score application requests more documents and issues no card', function () { pm.expect(body.applicationId).to.be.a('number'); pm.expect(body.status).to.eql('MORE_DOCS_REQUIRED'); pm.expect(body.card).to.eql(null); });", "pm.environment.set('additionalDocsApplicationId', String(body.applicationId));"] } }],
+          "request": { "method": "POST", "auth": { "type": "noauth" }, "header": [{ "key": "Authorization", "value": "Bearer {{secondaryAccessToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"employerName\":\"Example Corp\",\"employmentType\":\"SALARIED\",\"annualSalary\":40000,\"salaryCurrency\":\"USD\",\"existingCardCount\":0,\"docType\":\"PAN\",\"docNumber\":\"{{secondaryDocNumber}}\"}", "options": { "raw": { "language": "json" } } }, "url": { "raw": "{{baseUrl}}/api/v1/applications" } }
+        },
+        {
+          "name": "List own applications",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('HTTP 200 OK', function () { pm.response.to.have.status(200); });", "const body = pm.response.json();", "pm.test('Paginated application response', function () { pm.expect(body.content).to.be.an('array').and.not.empty; pm.expect(body).to.include.all.keys('page', 'size', 'totalElements', 'totalPages', 'first', 'last'); pm.expect(body.content[0]).to.have.property('applicationId'); });"] } }],
+          "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/api/v1/applications/me?page=0&size=10" } }
+        },
+        {
+          "name": "Get latest application",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('HTTP 200 OK', function () { pm.response.to.have.status(200); });", "const body = pm.response.json();", "pm.test('Latest application has status and id', function () { pm.expect(body.applicationId).to.be.a('number'); pm.expect(['APPROVED', 'MORE_DOCS_REQUIRED']).to.include(body.status); });"] } }],
+          "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/api/v1/applications/me/latest" } }
+        },
+        {
+          "name": "Get application details (masked card fields)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('HTTP 200 OK', function () { pm.response.to.have.status(200); });", "const body = pm.response.json();", "pm.test('Application details keep card number and default PIN secret', function () { pm.expect(body.applicationId).to.eql(Number(pm.environment.get('applicationId'))); pm.expect(body.card.cardNumberMasked).to.be.a('string'); pm.expect(body.card).not.to.have.property('cardNumber'); pm.expect(body.card).not.to.have.property('defaultPin'); });"] } }],
+          "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/api/v1/applications/{{applicationId}}" } }
+        },
+        {
+          "name": "Get application status",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('HTTP 200 OK', function () { pm.response.to.have.status(200); });", "const body = pm.response.json();", "pm.test('Status response structure', function () { pm.expect(body.applicationId).to.eql(Number(pm.environment.get('applicationId'))); pm.expect(body.status).to.eql('APPROVED'); pm.expect(body).to.have.property('updatedAt'); });"] } }],
+          "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/api/v1/applications/{{applicationId}}/status" } }
+        },
+        {
+          "name": "Other customer cannot access application",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('HTTP 404 Not Found for non-owned resource', function () { pm.response.to.have.status(404); });", "const body = pm.response.json();", "pm.test('Ownership denial uses API error contract', function () { pm.expect(body).to.have.property('status', 404); pm.expect(body).to.have.property('code'); });"] } }],
+          "request": { "method": "GET", "auth": { "type": "noauth" }, "header": [{ "key": "Authorization", "value": "Bearer {{secondaryAccessToken}}" }], "url": { "raw": "{{baseUrl}}/api/v1/applications/{{applicationId}}" } }
+        },
+        {
+          "name": "Invalid application body rejected",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('HTTP 400 Bad Request', function () { pm.response.to.have.status(400); });", "const body = pm.response.json();", "pm.test('Application validation error has field errors', function () { pm.expect(body).to.include({ status: 400, code: 'VALIDATION_FAILED' }); pm.expect(body.fieldErrors).to.be.an('object'); });"] } }],
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"employerName\":\"\",\"employmentType\":\"SALARIED\",\"annualSalary\":0,\"salaryCurrency\":\"EUR\",\"existingCardCount\":-1,\"docType\":\"PAN\",\"docNumber\":\"bad\"}", "options": { "raw": { "language": "json" } } }, "url": { "raw": "{{baseUrl}}/api/v1/applications" } }
+        }
+      ]
+    },
+    {
+      "name": "Credit Scores",
+      "item": [
+        {
+          "name": "Get own credit score",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('HTTP 200 OK', function () { pm.response.to.have.status(200); });", "const body = pm.response.json();", "pm.test('Score response fields and range', function () { pm.expect(body.customerId).to.eql(Number(pm.environment.get('customerId'))); pm.expect(body.score).to.be.a('number').and.within(50, 900); pm.expect(body).to.have.property('source'); });"] } }],
+          "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/api/v1/credit-scores/me" } }
+        },
+        {
+          "name": "Get score used for application decision",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('HTTP 200 OK', function () { pm.response.to.have.status(200); });", "const body = pm.response.json();", "pm.test('Application score response contains the documented fields', function () { pm.expect(body.applicationId).to.eql(Number(pm.environment.get('applicationId'))); pm.expect(body.score).to.be.a('number'); });"] } }],
+          "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/api/v1/applications/{{applicationId}}/credit-score" } }
+        },
+        {
+          "name": "Other customer cannot access application score",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('HTTP 404 Not Found for non-owned application', function () { pm.response.to.have.status(404); });", "pm.test('Error body is JSON', function () { pm.expect(pm.response.json()).to.have.property('status', 404); });"] } }],
+          "request": { "method": "GET", "auth": { "type": "noauth" }, "header": [{ "key": "Authorization", "value": "Bearer {{secondaryAccessToken}}" }], "url": { "raw": "{{baseUrl}}/api/v1/applications/{{applicationId}}/credit-score" } }
+        }
+      ]
+    },
+    {
+      "name": "Credit Cards",
+      "item": [
+        {
+          "name": "List own cards",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('HTTP 200 OK', function () { pm.response.to.have.status(200); });", "const body = pm.response.json();", "pm.test('Paginated card response contains masked card', function () { pm.expect(body.content).to.be.an('array').and.not.empty; pm.expect(body.content[0].cardNumberMasked).to.be.a('string'); pm.expect(body.content[0]).not.to.have.property('cardNumber'); });"] } }],
+          "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/api/v1/cards/me?page=0&size=10" } }
+        },
+        {
+          "name": "Get card details",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('HTTP 200 OK', function () { pm.response.to.have.status(200); });", "const body = pm.response.json();", "pm.test('Card detail is masked and has expected id', function () { pm.expect(body.cardId).to.eql(Number(pm.environment.get('cardId'))); pm.expect(body.cardNumberMasked).to.be.a('string'); pm.expect(body).not.to.have.property('cardNumber'); pm.expect(body).not.to.have.property('defaultPin'); });"] } }],
+          "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/api/v1/cards/{{cardId}}" } }
+        },
+        {
+          "name": "Other customer cannot access card",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('HTTP 404 Not Found for non-owned card', function () { pm.response.to.have.status(404); });", "pm.test('Error body is JSON', function () { pm.expect(pm.response.json()).to.have.property('status', 404); });"] } }],
+          "request": { "method": "GET", "auth": { "type": "noauth" }, "header": [{ "key": "Authorization", "value": "Bearer {{secondaryAccessToken}}" }], "url": { "raw": "{{baseUrl}}/api/v1/cards/{{cardId}}" } }
+        },
+        {
+          "name": "Get PIN status",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('HTTP 200 OK', function () { pm.response.to.have.status(200); });", "const body = pm.response.json();", "pm.test('PIN status identifies card and initial setup state', function () { pm.expect(body.cardId).to.eql(Number(pm.environment.get('cardId'))); pm.expect(body.isPinChanged).to.eql(false); pm.expect(body.status).to.eql('PIN_SETUP_REQUIRED'); });"] } }],
+          "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/api/v1/cards/{{cardId}}/pin-status" } }
+        }
+      ]
+    },
+    {
+      "name": "PIN Management",
+      "item": [
+        {
+          "name": "Invalid card number rejected by Luhn validation",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('HTTP 422 Unprocessable Entity', function () { pm.response.to.have.status(422); });", "const body = pm.response.json();", "pm.test('Invalid card response has API error structure', function () { pm.expect(body).to.have.property('status', 422); pm.expect(body).to.have.property('code'); });"] } }],
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"cardNumber\":\"9999990000000000\",\"firstTimePin\":\"{{firstTimePin}}\",\"docNumber\":\"{{docNumber}}\",\"newPin\":\"7391\",\"confirmPin\":\"7391\"}", "options": { "raw": { "language": "json" } } }, "url": { "raw": "{{baseUrl}}/api/v1/cards/change-pin" } }
+        },
+        {
+          "name": "Invalid PIN fields rejected",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('HTTP 400 Bad Request', function () { pm.response.to.have.status(400); });", "const body = pm.response.json();", "pm.test('PIN validation returns field errors', function () { pm.expect(body).to.include({ status: 400, code: 'VALIDATION_FAILED' }); pm.expect(body.fieldErrors).to.be.an('object'); });"] } }],
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"cardNumber\":\"bad\",\"firstTimePin\":\"12\",\"docNumber\":\"bad\",\"newPin\":\"12345\",\"confirmPin\":\"x\"}", "options": { "raw": { "language": "json" } } }, "url": { "raw": "{{baseUrl}}/api/v1/cards/change-pin" } }
+        },
+        {
+          "name": "Configure PIN for first time",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('HTTP 200 OK', function () { pm.response.to.have.status(200); });", "const body = pm.response.json();", "pm.test('PIN change confirms configured state and masked card', function () { pm.expect(body.status).to.eql('SUCCESS'); pm.expect(body.isPinChanged).to.eql(true); pm.expect(body.cardId).to.eql(Number(pm.environment.get('cardId'))); pm.expect(body.cardNumberMasked).to.be.a('string'); });"] } }],
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"cardNumber\":\"{{cardNumber}}\",\"firstTimePin\":\"{{firstTimePin}}\",\"docNumber\":\"{{docNumber}}\",\"newPin\":\"{{newPin}}\",\"confirmPin\":\"{{newPin}}\"}", "options": { "raw": { "language": "json" } } }, "url": { "raw": "{{baseUrl}}/api/v1/cards/change-pin" } }
+        },
+        {
+          "name": "Repeated PIN setup rejected",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('HTTP 409 Conflict', function () { pm.response.to.have.status(409); });", "const body = pm.response.json();", "pm.test('Repeated setup has PIN_ALREADY_CHANGED code', function () { pm.expect(body).to.include({ status: 409, code: 'PIN_ALREADY_CHANGED' }); });"] } }],
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"cardNumber\":\"{{cardNumber}}\",\"firstTimePin\":\"{{firstTimePin}}\",\"docNumber\":\"{{docNumber}}\",\"newPin\":\"{{newPin}}\",\"confirmPin\":\"{{newPin}}\"}", "options": { "raw": { "language": "json" } } }, "url": { "raw": "{{baseUrl}}/api/v1/cards/change-pin" } }
+        },
+        {
+          "name": "Verify PIN status after setup",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('HTTP 200 OK', function () { pm.response.to.have.status(200); });", "const body = pm.response.json();", "pm.test('PIN status is configured', function () { pm.expect(body.cardId).to.eql(Number(pm.environment.get('cardId'))); pm.expect(body.isPinChanged).to.eql(true); pm.expect(body.status).to.eql('PIN_CONFIGURED'); });"] } }],
+          "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/api/v1/cards/{{cardId}}/pin-status" } }
+        }
+      ]
+    },
+    {
+      "name": "Customer Dashboard",
+      "item": [
+        {
+          "name": "Verify customer dashboard",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('HTTP 200 OK', function () { pm.response.to.have.status(200); });", "const body = pm.response.json();", "pm.test('Dashboard summary, latest application, card list, and activity are present', function () { pm.expect(body.customer).to.have.property('fullName'); pm.expect(body.customer.profileCompleted).to.eql(true); pm.expect(body.latestApplication).to.have.property('applicationId'); pm.expect(body.cards).to.be.an('array'); pm.expect(body.recentActivity).to.be.an('array'); });"] } }],
+          "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/api/v1/dashboard/me" } }
+        }
+      ]
+    },
+    {
+      "name": "Admin",
+      "item": [
+        {
+          "name": "Login admin (bootstrap account required)",
+          "event": [
+            { "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["if (!pm.environment.get('adminEmail') || !pm.environment.get('adminPassword')) pm.execution.skipRequest();"] } },
+            { "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('HTTP 200 OK', function () { pm.response.to.have.status(200); });", "const body = pm.response.json();", "pm.test('Admin user has ADMIN role and access token', function () { pm.expect(body.accessToken).to.be.a('string').and.not.empty; pm.expect(body.user.role).to.eql('ADMIN'); });", "pm.environment.set('adminToken', body.accessToken);"] } }
+          ],
+          "request": { "method": "POST", "auth": { "type": "noauth" }, "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"email\":\"{{adminEmail}}\",\"password\":\"{{adminPassword}}\"}", "options": { "raw": { "language": "json" } } }, "url": { "raw": "{{baseUrl}}/api/v1/auth/login" } }
+        },
+        {
+          "name": "Customer cannot access admin dashboard",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('HTTP 403 Forbidden', function () { pm.response.to.have.status(403); });", "const body = pm.response.json();", "pm.test('Role denial returns ACCESS_DENIED', function () { pm.expect(body).to.include({ status: 403, code: 'ACCESS_DENIED' }); });"] } }],
+          "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/api/v1/admin/dashboard" } }
+        },
+        {
+          "name": "Admin dashboard",
+          "event": [
+            { "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["if (!pm.environment.get('adminToken')) pm.execution.skipRequest();"] } },
+            { "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('HTTP 200 OK', function () { pm.response.to.have.status(200); });", "const body = pm.response.json();", "pm.test('Admin dashboard contains all counters', function () { pm.expect(body).to.have.all.keys('totalCustomers','totalApplications','approvedApplications','moreDocumentsRequired','totalCardsIssued','cardsAwaitingPinSetup','cardsWithPinConfigured'); });"] } }
+          ],
+          "request": { "method": "GET", "auth": { "type": "noauth" }, "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }], "url": { "raw": "{{baseUrl}}/api/v1/admin/dashboard" } }
+        },
+        {
+          "name": "Search customers",
+          "event": [
+            { "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["if (!pm.environment.get('adminToken')) pm.execution.skipRequest();"] } },
+            { "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('HTTP 200 OK', function () { pm.response.to.have.status(200); });", "const body = pm.response.json();", "pm.test('Customer search uses paginated response', function () { pm.expect(body.content).to.be.an('array'); pm.expect(body).to.have.property('totalElements'); });"] } }
+          ],
+          "request": { "method": "GET", "auth": { "type": "noauth" }, "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }], "url": { "raw": "{{baseUrl}}/api/v1/admin/customers?search={{customerEmail}}&page=0&size=10" } }
+        },
+        {
+          "name": "Get customer by ID",
+          "event": [
+            { "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["if (!pm.environment.get('adminToken') || !pm.environment.get('customerId')) pm.execution.skipRequest();"] } },
+            { "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('HTTP 200 OK', function () { pm.response.to.have.status(200); });", "const body = pm.response.json();", "pm.test('Admin customer response identifies customer and masks identity', function () { pm.expect(body.customerId).to.eql(Number(pm.environment.get('customerId'))); pm.expect(body.docNumberMasked).to.be.a('string'); });"] } }
+          ],
+          "request": { "method": "GET", "auth": { "type": "noauth" }, "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }], "url": { "raw": "{{baseUrl}}/api/v1/admin/customers/{{customerId}}" } }
+        },
+        {
+          "name": "Get customer application history",
+          "event": [
+            { "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["if (!pm.environment.get('adminToken') || !pm.environment.get('customerId')) pm.execution.skipRequest();"] } },
+            { "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('HTTP 200 OK', function () { pm.response.to.have.status(200); });", "pm.test('Customer application history is paginated', function () { const body = pm.response.json(); pm.expect(body.content).to.be.an('array'); pm.expect(body).to.have.property('totalElements'); });"] } }
+          ],
+          "request": { "method": "GET", "auth": { "type": "noauth" }, "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }], "url": { "raw": "{{baseUrl}}/api/v1/admin/customers/{{customerId}}/applications?page=0&size=10" } }
+        },
+        {
+          "name": "Search applications with filters",
+          "event": [
+            { "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["if (!pm.environment.get('adminToken')) pm.execution.skipRequest();"] } },
+            { "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('HTTP 200 OK', function () { pm.response.to.have.status(200); });", "const body = pm.response.json();", "pm.test('Application search response is paginated', function () { pm.expect(body.content).to.be.an('array'); pm.expect(body).to.have.property('totalElements'); });"] } }
+          ],
+          "request": { "method": "GET", "auth": { "type": "noauth" }, "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }], "url": { "raw": "{{baseUrl}}/api/v1/admin/applications?status=APPROVED&customerId={{customerId}}&search={{applicationId}}&page=0&size=10" } }
+        },
+        {
+          "name": "Get application as admin",
+          "event": [
+            { "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["if (!pm.environment.get('adminToken') || !pm.environment.get('applicationId')) pm.execution.skipRequest();"] } },
+            { "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('HTTP 200 OK', function () { pm.response.to.have.status(200); });", "const body = pm.response.json();", "pm.test('Admin application response fields', function () { pm.expect(body.applicationId).to.eql(Number(pm.environment.get('applicationId'))); pm.expect(body).to.have.property('customerEmail'); pm.expect(body).to.have.property('status'); });"] } }
+          ],
+          "request": { "method": "GET", "auth": { "type": "noauth" }, "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }], "url": { "raw": "{{baseUrl}}/api/v1/admin/applications/{{applicationId}}" } }
+        },
+        {
+          "name": "List cards as admin",
+          "event": [
+            { "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["if (!pm.environment.get('adminToken')) pm.execution.skipRequest();"] } },
+            { "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('HTTP 200 OK', function () { pm.response.to.have.status(200); });", "pm.test('Admin card list is paginated', function () { const body = pm.response.json(); pm.expect(body.content).to.be.an('array'); pm.expect(body).to.have.property('totalElements'); });"] } }
+          ],
+          "request": { "method": "GET", "auth": { "type": "noauth" }, "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }], "url": { "raw": "{{baseUrl}}/api/v1/admin/cards?cardType=PLATINUM&page=0&size=10" } }
+        },
+        {
+          "name": "Get card as admin",
+          "event": [
+            { "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["if (!pm.environment.get('adminToken') || !pm.environment.get('cardId')) pm.execution.skipRequest();"] } },
+            { "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('HTTP 200 OK', function () { pm.response.to.have.status(200); });", "const body = pm.response.json();", "pm.test('Admin card response is masked and linked', function () { pm.expect(body.cardId).to.eql(Number(pm.environment.get('cardId'))); pm.expect(body.cardNumberMasked).to.be.a('string'); pm.expect(body.customerId).to.eql(Number(pm.environment.get('customerId'))); });"] } }
+          ],
+          "request": { "method": "GET", "auth": { "type": "noauth" }, "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }], "url": { "raw": "{{baseUrl}}/api/v1/admin/cards/{{cardId}}" } }
+        },
+        {
+          "name": "List credit scores as admin",
+          "event": [
+            { "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["if (!pm.environment.get('adminToken')) pm.execution.skipRequest();"] } },
+            { "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('HTTP 200 OK', function () { pm.response.to.have.status(200); });", "pm.test('Credit score list is paginated', function () { const body = pm.response.json(); pm.expect(body.content).to.be.an('array'); pm.expect(body).to.have.property('totalElements'); });"] } }
+          ],
+          "request": { "method": "GET", "auth": { "type": "noauth" }, "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }], "url": { "raw": "{{baseUrl}}/api/v1/admin/credit-scores?page=0&size=10" } }
+        },
+        {
+          "name": "Invalid admin date range rejected",
+          "event": [
+            { "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["if (!pm.environment.get('adminToken')) pm.execution.skipRequest();"] } },
+            { "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('HTTP 400 Bad Request', function () { pm.response.to.have.status(400); });", "const body = pm.response.json();", "pm.test('Date-range validation error structure', function () { pm.expect(body).to.include({ status: 400, code: 'VALIDATION_FAILED' }); pm.expect(body.message).to.be.a('string'); });"] } }
+          ],
+          "request": { "method": "GET", "auth": { "type": "noauth" }, "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }], "url": { "raw": "{{baseUrl}}/api/v1/admin/applications?from=2026-12-31&to=2026-01-01" } }
+        }
+      ]
+    },
+    {
+      "name": "Audit Logs",
+      "item": [
+        {
+          "name": "List own audit logs",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('HTTP 200 OK', function () { pm.response.to.have.status(200); });", "const body = pm.response.json();", "pm.test('Own audit log page contains audit records', function () { pm.expect(body.content).to.be.an('array').and.not.empty; pm.expect(body.content[0]).to.have.all.keys('id','actorUserId','entityType','entityId','action','details','timestamp'); });", "pm.environment.set('auditId', String(body.content[0].id));"] } }],
+          "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/api/v1/audit-logs/me?page=0&size=10" } }
+        },
+        {
+          "name": "Search audit logs as admin",
+          "event": [
+            { "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["if (!pm.environment.get('adminToken')) pm.execution.skipRequest();"] } },
+            { "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('HTTP 200 OK', function () { pm.response.to.have.status(200); });", "const body = pm.response.json();", "pm.test('Admin audit search is paginated', function () { pm.expect(body.content).to.be.an('array'); pm.expect(body).to.have.property('totalElements'); });"] } }
+          ],
+          "request": { "method": "GET", "auth": { "type": "noauth" }, "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }], "url": { "raw": "{{baseUrl}}/api/v1/admin/audit-logs?action=USER_REGISTERED&entityType=USER&page=0&size=10" } }
+        },
+        {
+          "name": "Get audit log detail as admin",
+          "event": [
+            { "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["if (!pm.environment.get('adminToken') || !pm.environment.get('auditId')) pm.execution.skipRequest();"] } },
+            { "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('HTTP 200 OK', function () { pm.response.to.have.status(200); });", "const body = pm.response.json();", "pm.test('Audit detail response contains audit fields', function () { pm.expect(body.id).to.be.a('number'); pm.expect(body).to.have.all.keys('id','actorUserId','entityType','entityId','action','details','timestamp'); });"] } }],
+          "request": { "method": "GET", "auth": { "type": "noauth" }, "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }], "url": { "raw": "{{baseUrl}}/api/v1/admin/audit-logs/{{auditId}}" } }
+        }
+      ]
+    }
+  ]
+}
