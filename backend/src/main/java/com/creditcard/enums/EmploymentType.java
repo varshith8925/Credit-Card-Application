@@ -1,0 +1,7 @@
+package com.creditcard.enums;
+
+public enum EmploymentType {
+    SALARIED,
+    SELF_EMPLOYED,
+    UNEMPLOYED
+}

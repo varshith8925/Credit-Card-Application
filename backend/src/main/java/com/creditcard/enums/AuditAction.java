@@ -1,0 +1,13 @@
+package com.creditcard.enums;
+
+public enum AuditAction {
+    USER_REGISTERED,
+    USER_LOGIN,
+    APPLICATION_SUBMITTED,
+    DOCUMENT_VERIFIED,
+    SCORE_CALCULATED,
+    CARD_GENERATED,
+    PIN_CHANGED,
+    PIN_CHANGE_FAILED,
+    USER_LOGOUT
+}
