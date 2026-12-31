@@ -8,7 +8,7 @@ The system is designed as a monorepo with a React frontend and a Spring Boot bac
 
 ```mermaid
 flowchart LR
-    Browser[React 19 SPA] -->|JSON / JWT| API[Spring Boot REST API]
+    Browser[React ] -->|JSON / JWT| API[Spring Boot REST API]
     API --> Security[Spring Security and JWT]
     API --> Services[Application and Domain Services]
     Services --> JPA[Spring Data JPA]
